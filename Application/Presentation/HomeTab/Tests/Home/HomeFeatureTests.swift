@@ -76,6 +76,10 @@ struct HomeFeatureTests {
             state.developmentGoalItemsByRecentRecord.map(\.id)
                 == ["recent-first", "recent-second", "old", "empty-first", "empty-second"]
         )
+        #expect(
+            state.sideBarContent.developmentGoals.map(\.id)
+                == state.developmentGoalItemsByRecentRecord.map(\.id)
+        )
     }
 
     @Test("HomeFeature fetchData는 연결 Todo 완료 수로 목표 진행률을 계산한다")
