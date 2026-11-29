@@ -56,7 +56,8 @@ public extension View {
     }
 }
 
-private struct SheetPresence: Identifiable {
+// 참거짓 표시 상태를 ProminentPresentation의 항목으로 바꾼 값
+struct SheetPresence: Identifiable {
     var id: Bool { true }
 }
 

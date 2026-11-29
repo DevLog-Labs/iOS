@@ -112,12 +112,10 @@ public struct HomeView: View {
                         .sharedBackgroundHidden()
                 }
             }
-            // 좁은 창은 새로 만들기를 시트로, 칸으로 나눈 화면은 만들기 버튼 옆 팝오버로 표시
-            // 버튼 옆으로 붙으면 위쪽이 상태 표시 영역에 가려지므로 버튼 아래로 표시
+            // 좁은 창은 새로 만들기를 시트로, 칸으로 나눈 화면은 만들기 버튼 아래 판으로 표시
             .compositionPicker(
                 isPresented: $store.showContentPicker,
                 isActive: isSelected,
-                arrowEdge: .top,
                 maxHeight: min(640, store.visibleHeight)
             ) {
                 HomeContentPicker(store: store) { store.send(.view(.tapTodoCategory($0))) }
@@ -428,7 +426,7 @@ private struct HomeTodoCategoryLink: View {
 
 // 새로 만들기 화면
 // 위쪽 닫기 버튼과 제목 줄, 작은 제목 아래 구분선으로 나눈 TODO 카테고리와 새 개발 목표 배치
-// 좁은 창은 시트, 사이드바가 있는 iPad 창은 손가락 크기 팝오버, Mac은 Mac 크기 팝오버 모양
+// 좁은 창은 시트, 사이드바가 있는 iPad 창은 손가락 크기 판, Mac은 Mac 크기 판 모양
 private struct HomeContentPicker: View {
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
     @Environment(\.usesPaneLayout) private var usesPaneLayout
@@ -443,7 +441,7 @@ private struct HomeContentPicker: View {
 
         VStack(spacing: 0) {
             if isiOSAppOnMac || usesPaneLayout {
-                // 팝오버와 Mac은 X 닫기 버튼과 가운데 제목
+                // 판과 Mac은 X 닫기 버튼과 가운데 제목
                 ZStack {
                     Text("home_create_title", bundle: PresentationResources.bundle)
                         .font(isiOSAppOnMac ? .system(size: 14 * scale, weight: .bold) : .adaptive(.headline).bold())
@@ -537,7 +535,7 @@ private struct HomeContentPicker: View {
     }
 
     // 작은 제목 아래 바탕과 테두리 없이 행 사이 구분선으로 나눈 묶음
-    // 시트는 이름 앞에서 시작하는 구분선, 팝오버는 행 폭 전체 구분선
+    // 시트는 이름 앞에서 시작하는 구분선, 판은 행 폭 전체 구분선
     private func section<Content: View>(_ header: Text, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             header

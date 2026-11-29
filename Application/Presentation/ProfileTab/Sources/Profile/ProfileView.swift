@@ -15,7 +15,6 @@ public struct ProfileView: View {
     @Environment(\.windowControlsInset) private var windowControlsInset
     @Environment(\.usesPaneLayout) private var usesPaneLayout
     @Environment(\.deviceType) private var deviceType
-    @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
     @State private var store: StoreOf<ProfileFeature>
     @Bindable private var settingsStore: StoreOf<SettingsFeature>
     private let isSelected: Bool
@@ -132,11 +131,10 @@ public struct ProfileView: View {
             settingsStore.send(.startObserving)
         }
         .prominentAlert(store, state: \.alert, action: \.alert)
-        // 좁은 창은 분기 선택을 시트로, 칸으로 나눈 화면은 분기 표시 옆 팝오버로 표시하고 Mac은 분기 표시 아래로 표시
+        // 좁은 창은 분기 선택을 시트로, 칸으로 나눈 화면은 분기 표시 아래 판으로 표시
         .compositionPicker(
             isPresented: $store.showQuarterPicker,
-            isActive: isSelected,
-            arrowEdge: isiOSAppOnMac ? .top : nil
+            isActive: isSelected
         ) {
             QuarterPickerSheet(store: store)
         }

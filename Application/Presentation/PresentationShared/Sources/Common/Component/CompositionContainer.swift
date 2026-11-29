@@ -96,25 +96,23 @@ public extension View {
     }
 
     // 고르는 화면
-    // 좁은 창은 시트로 띄우고, 칸으로 나눈 화면은 compositionPickerAnchor를 붙인 버튼 옆 팝오버로 띄움
-    // maxHeight가 없으면 팝오버를 내용 높이에 맞춤
+    // 좁은 창은 시트로 띄우고, 칸으로 나눈 화면은 compositionPickerAnchor를 붙인 버튼 아래에 직접 그린 판으로 띄움
+    // maxHeight가 없으면 판을 내용 높이에 맞춤
     func compositionPicker<Content: View>(
         isPresented: Binding<Bool>,
         isActive: Bool = true,
-        arrowEdge: Edge? = nil,
         maxHeight: CGFloat? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         modifier(CompositionPickerModifier(
             isPresented: isPresented,
             isActive: isActive,
-            arrowEdge: arrowEdge,
             maxHeight: maxHeight,
             picker: content
         ))
     }
 
-    // 바깥의 compositionPicker가 칸으로 나눈 화면에서 띄우는 팝오버를 붙일 버튼
+    // 바깥의 compositionPicker가 칸으로 나눈 화면에서 띄우는 판을 붙일 버튼
     func compositionPickerAnchor() -> some View {
         modifier(CompositionPickerAnchorModifier())
     }
@@ -356,10 +354,9 @@ private struct CompositionSheetModifier<Item: Identifiable, Sheet: View, Right: 
     }
 }
 
-// compositionPicker가 compositionPickerAnchor에 넘기는 팝오버 내용
+// compositionPicker가 compositionPickerAnchor에 넘기는 판 내용
 private struct CompositionPickerContent {
     let isPresented: Binding<Bool>
-    let arrowEdge: Edge?
     let maxHeight: CGFloat?
     let content: () -> AnyView
 }
@@ -380,12 +377,11 @@ private struct CompositionPickerModifier<Picker: View>: ViewModifier {
     @State private var layout = LiveLayout()
     let isPresented: Binding<Bool>
     let isActive: Bool
-    let arrowEdge: Edge?
     let maxHeight: CGFloat?
     let picker: () -> Picker
 
     func body(content: Content) -> some View {
-        // 창 폭이 바뀌어 팝오버와 시트를 오가면 같은 상태를 바뀐 쪽에 다시 그리고, 빠지는 쪽의 늦은 닫힘은 거름
+        // 창 폭이 바뀌어 판과 시트를 오가면 같은 상태를 바뀐 쪽에 다시 그리고, 빠지는 쪽의 늦은 닫힘은 거름
         let layout = layout.update(usesPaneLayout: usesPaneLayout)
         let sheetBinding = Binding(
             get: { !layout.usesPaneLayout && isPresented.wrappedValue },
@@ -395,7 +391,7 @@ private struct CompositionPickerModifier<Picker: View>: ViewModifier {
                 }
             }
         )
-        let popoverBinding = Binding(
+        let panelBinding = Binding(
             get: { layout.usesPaneLayout && isPresented.wrappedValue },
             set: { value in
                 if layout.usesPaneLayout {
@@ -411,8 +407,7 @@ private struct CompositionPickerModifier<Picker: View>: ViewModifier {
             .environment(
                 \.compositionPicker,
                 CompositionPickerContent(
-                    isPresented: popoverBinding.activePresentation(when: isActive),
-                    arrowEdge: arrowEdge,
+                    isPresented: panelBinding.activePresentation(when: isActive),
                     maxHeight: maxHeight
                 ) {
                     AnyView(picker())
@@ -423,26 +418,83 @@ private struct CompositionPickerModifier<Picker: View>: ViewModifier {
 
 private struct CompositionPickerAnchorModifier: ViewModifier {
     @Environment(\.compositionPicker) private var picker
+    @State private var anchor = CGRect.zero
 
     func body(content: Content) -> some View {
+        let isPresented = picker?.isPresented ?? .constant(false)
+
         content
-            .popover(isPresented: picker?.isPresented ?? .constant(false), arrowEdge: picker?.arrowEdge) {
-                if let picker {
-                    Group {
-                        // 화면이 낮거나 Duo 접는 선에 걸리면 팝오버 높이를 줄이고 목록을 스크롤
-                        if let maxHeight = picker.maxHeight {
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .global)
+            } action: { frame in
+                anchor = frame
+            }
+            // 시스템 팝오버 대신 탭 바, 사이드바까지 덮는 투명한 자리에 판을 직접 그림
+            .modifier(
+                ProminentPresentation(
+                    item: Binding(
+                        get: { isPresented.wrappedValue ? SheetPresence() : nil },
+                        set: { isPresented.wrappedValue = $0 != nil }
+                    )
+                ) { _, _, dismiss in
+                    if let picker {
+                        CompositionPickerPanel(anchor: anchor, maxHeight: picker.maxHeight, dismiss: dismiss) {
                             picker.content()
-                                .frame(width: 320 * AdaptiveSize.boardScale)
-                                .frame(minHeight: 0, idealHeight: maxHeight, maxHeight: maxHeight)
-                        } else {
-                            picker.content()
-                                .frame(width: 320 * AdaptiveSize.boardScale)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .presentationBackground(Color.secondaryBackground)
-                    .presentationCompactAdaptation(.popover)
                 }
+            )
+    }
+}
+
+// OS와 상관없이 같은 모양으로 버튼 아래에 직접 그리는 화살표 없는 판
+private struct CompositionPickerPanel<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let anchor: CGRect
+    let maxHeight: CGFloat?
+    let dismiss: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let width = 320 * AdaptiveSize.boardScale
+        let spacing = CGFloat(6)
+        let margin = CGFloat(16)
+
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .contentShape(.rect)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    dismiss()
+                }
+
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .global)
+                // 버튼 가운데 아래에 두고, 창 끝에 걸리면 여백 안쪽으로 밀어 넣음
+                let leading = min(max(anchor.midX - width / 2 - frame.minX, margin), frame.width - width - margin)
+                let top = anchor.maxY - frame.minY + spacing
+                let available = max(frame.height - top - margin, 0)
+
+                Group {
+                    // 화면이 낮으면 판 높이를 줄이고 목록을 스크롤
+                    if let maxHeight {
+                        content
+                            .frame(height: min(maxHeight, available))
+                    } else {
+                        content
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(width: width)
+                .background(Color.secondaryBackground)
+                .clipShape(.rect(cornerRadius: CornerRadius.dialog))
+                .overlay {
+                    RoundedRectangle(cornerRadius: CornerRadius.dialog)
+                        .strokeBorder(Color.separator)
+                }
+                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.5 : 0.12), radius: 30, y: 24)
+                .offset(x: leading, y: top)
             }
+        }
     }
 }
