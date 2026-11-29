@@ -258,27 +258,22 @@ private struct HomeTopBarIconButtonStyle: ButtonStyle {
     }
 }
 
-// 넓은 화면은 두 열, 좁은 화면과 오른쪽 칸이 열려 좁아진 왼쪽 칸은 한 열
+// 사이드바가 있는 창은 요약 없이 칸 가운데 좁은 한 칸, 좁은 화면은 요약을 포함한 한 열
 private struct HomeColumns: View {
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
-    @Environment(\.paneWidth) private var paneWidth
     @Environment(\.readableContentWidth) private var readableContentWidth
     let store: StoreOf<HomeFeature>
 
     var body: some View {
-        if usesDesktopLayout && paneWidth == nil {
-            // 왼쪽 요약·카테고리, 오른쪽 진행 중인 개발의 두 열
-            HStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        HomeDevelopmentSummary(store: store)
-                        HomeTodoSection(store: store)
-                    }
-                }
-                Divider().overlay(Color.secondarySeparator)
-                ScrollView {
+        if usesDesktopLayout {
+            // 버튼 위주 화면이라 목록 폭보다 좁은 320 폭
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    HomeTodoSection(store: store)
                     HomeDevelopmentGoals(store: store)
                 }
+                .frame(maxWidth: 320 * AdaptiveSize.boardScale)
+                .frame(maxWidth: .infinity)
             }
         } else {
             ScrollView {
@@ -312,11 +307,12 @@ private struct HomeDevelopmentSummary: View {
 }
 
 private struct HomeDevelopmentGoals: View {
+    @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     let store: StoreOf<HomeFeature>
 
     var body: some View {
         DevelopmentGoalSection(
-            items: store.developmentGoalItems,
+            items: usesDesktopLayout ? store.developmentGoalItemsByRecentRecord : store.developmentGoalItems,
             isLoading: store.isDevelopmentGoalsLoading,
             hasLoaded: store.hasDevelopmentGoalsLoaded,
             hasLoadFailure: store.hasDevelopmentGoalsLoadFailure,
