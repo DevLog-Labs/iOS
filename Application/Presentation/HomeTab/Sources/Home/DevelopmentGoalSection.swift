@@ -10,6 +10,7 @@ import PresentationShared
 
 struct DevelopmentGoalSection: View {
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
+    @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     let items: [DevelopmentGoalItem]
     let isLoading: Bool
     let hasLoaded: Bool
@@ -67,7 +68,12 @@ struct DevelopmentGoalSection: View {
                     Button {
                         onSelect(item)
                     } label: {
-                        DevelopmentGoalRow(item: item)
+                        // 사이드바가 있는 창은 제목과 진행률만 담은 한 줄 행
+                        if usesDesktopLayout {
+                            DevelopmentGoalCompactRow(item: item)
+                        } else {
+                            DevelopmentGoalRow(item: item)
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -129,6 +135,65 @@ private struct DevelopmentGoalRow: View {
             .padding(.top, 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, isiOSAppOnMac ? 10 * AdaptiveSize.boardScale : 14)
+        .padding(.trailing, isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 16)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.secondarySeparator)
+                .frame(height: 1)
+        }
+        .contentShape(.rect)
+    }
+}
+
+// 한 줄에 제목과 진행률, 그 아래 얇은 진행 막대를 둔 목표 행
+private struct DevelopmentGoalCompactRow: View {
+    @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
+    let item: DevelopmentGoalItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(item.goal.title)
+                    .font(.adaptive(isiOSAppOnMac ? .body : .callout).weight(.semibold))
+                    .foregroundStyle(Color.label)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // 연결된 Todo가 없으면 0% 대신 연결 없음 문구로 아직 완료하지 않은 목표와 구분
+                Group {
+                    if item.todoProgress.isEmpty {
+                        Text("home_development_goal_todo_empty", bundle: PresentationResources.bundle)
+                    } else {
+                        Text(
+                            String.localizedStringWithFormat(
+                                String(
+                                    localized: "home_development_goal_todo_progress_percent_format",
+                                    bundle: PresentationResources.bundle
+                                ),
+                                item.todoProgress.percentage
+                            )
+                        )
+                    }
+                }
+                .font(.adaptive(isiOSAppOnMac ? .subheadline : .footnote))
+                .foregroundStyle(Color.secondaryLabel)
+                .lineLimit(1)
+                .fixedSize()
+            }
+
+            // 연결된 Todo가 없으면 막대를 그리지 않고 자리만 남겨 다른 행과 높이를 맞춤
+            GeometryReader { proxy in
+                Capsule()
+                    .fill(Color.separator)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(Color.accent)
+                            .frame(width: proxy.size.width * item.todoProgress.fraction)
+                    }
+            }
+            .frame(height: 4)
+            .opacity(item.todoProgress.isEmpty ? 0 : 1)
+        }
         .padding(.vertical, isiOSAppOnMac ? 10 * AdaptiveSize.boardScale : 14)
         .padding(.trailing, isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 16)
         .overlay(alignment: .bottom) {

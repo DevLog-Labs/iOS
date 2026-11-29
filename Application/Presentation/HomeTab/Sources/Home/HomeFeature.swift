@@ -59,6 +59,27 @@ struct HomeFeature {
             loading.visibleTargets.contains(LoadingTarget.developmentGoals.target)
         }
 
+        // 넓은 창 홈과 사이드바의 진행 중인 개발 순서
+        // 최근 기록 순이고 기록이 없는 목표는 뒤에 표시
+        var developmentGoalItemsByRecentRecord: [DevelopmentGoalItem] {
+            developmentGoalItems.sorted { lhs, rhs in
+                switch (lhs.recentRecord?.confirmedAt, rhs.recentRecord?.confirmedAt) {
+                case let (left?, right?) where left != right:
+                    return right < left
+                case (.some, .none):
+                    return true
+                case (.none, .some):
+                    return false
+                default:
+                    // 기록 시각이 같거나 둘 다 기록이 없으면 불러온 목록과 같은 생성 순, 같은 시각이면 id 순
+                    if lhs.goal.createdAt == rhs.goal.createdAt {
+                        return lhs.id < rhs.id
+                    }
+                    return lhs.goal.createdAt < rhs.goal.createdAt
+                }
+            }
+        }
+
         // 사이드바에서 고른 채로 표시할 위치
         var sideBarLocation: SideBarLocation {
             if let goalDetail {
@@ -77,10 +98,11 @@ struct HomeFeature {
         }
 
         // 사이드바 Todo, 개발 목표 묶음의 하위 항목
+        // 개발 목표는 같은 창의 홈과 같은 최근 기록 순
         var sideBarContent: SideBarContent {
             SideBarContent(
                 todoCategories: preferences.filter(\.isVisible),
-                developmentGoals: developmentGoalItems.map { SideBarGoal(id: $0.id, title: $0.goal.title) }
+                developmentGoals: developmentGoalItemsByRecentRecord.map { SideBarGoal(id: $0.id, title: $0.goal.title) }
             )
         }
 
