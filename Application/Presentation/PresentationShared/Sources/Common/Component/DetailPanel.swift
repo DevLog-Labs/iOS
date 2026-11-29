@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIComposable
 
 public extension EnvironmentValues {
     // 사이드바까지 창 전체를 덮는 상세 판 안의 화면인지 여부
@@ -81,28 +82,24 @@ private struct DetailPanelFrame<Content: View>: View {
 }
 
 // 상세 판 위쪽 막대, "위치 / 항목" 경로와 버튼, 닫기 버튼 표시
-// 막대를 우클릭하면 판 메뉴 표시
-public struct DetailPanelBar<Actions: View, Menu: View>: View {
+public struct DetailPanelBar<Actions: View>: View {
     @Environment(\.dismiss) private var dismiss
     private let location: Text
     private let title: Text
     private let actions: Actions
-    private let menu: Menu
 
     public init(
         location: Text,
         title: Text,
-        @ViewBuilder actions: () -> Actions,
-        @ViewBuilder menu: () -> Menu
+        @ViewBuilder actions: () -> Actions
     ) {
         self.location = location
         self.title = title
         self.actions = actions()
-        self.menu = menu()
     }
 
     public var body: some View {
-        let bar = PaneTitleBar {
+        PaneTitleBar {
             HStack(spacing: 8) {
                 location
                     .fontWeight(.medium)
@@ -121,19 +118,127 @@ public struct DetailPanelBar<Actions: View, Menu: View>: View {
             }
             .topBarButtonStyle()
         }
-
-        if Menu.self == EmptyView.self {
-            bar
-        } else {
-            bar
-                .contentShape(.rect)
-                .contextMenu { menu }
-        }
     }
 }
 
-public extension DetailPanelBar where Actions == EmptyView, Menu == EmptyView {
+public extension DetailPanelBar where Actions == EmptyView {
     init(location: Text, title: Text) {
-        self.init(location: location, title: title, actions: { EmptyView() }, menu: { EmptyView() })
+        self.init(location: location, title: title, actions: { EmptyView() })
+    }
+}
+
+extension View {
+    // 판 어디를 우클릭하거나 길게 눌러도 판을 제자리에 둔 채 누른 자리에 메뉴 표시
+    func detailPanelMenu(_ menu: @escaping () -> UIMenu) -> some View {
+        background(
+            DetailPanelMenuAnchorView.composable { view in
+                view.menu = menu
+            }
+        )
+    }
+}
+
+// 판 크기를 재는 뒤쪽 뷰, 메뉴는 판을 띄운 화면의 뷰에 붙여 판 위 내용을 눌러도 열림
+@MainActor
+private final class DetailPanelMenuAnchorView: UIView, UICoordinatedComposable {
+    var menu: () -> UIMenu = { UIMenu() }
+    private weak var coordinator: DetailPanelMenuCoordinator?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            coordinator?.uninstall()
+        } else {
+            coordinator?.install(anchor: self)
+        }
+    }
+
+    func makeCoordinator() -> DetailPanelMenuCoordinator {
+        DetailPanelMenuCoordinator()
+    }
+
+    func connect(coordinator: DetailPanelMenuCoordinator) {
+        self.coordinator = coordinator
+    }
+
+    func update(coordinator: DetailPanelMenuCoordinator) {
+        coordinator.menu = menu
+    }
+
+    func disconnect(coordinator: DetailPanelMenuCoordinator) {
+        coordinator.uninstall()
+        self.coordinator = nil
+    }
+}
+
+private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteractionDelegate {
+    var menu: (() -> UIMenu)?
+    private weak var anchor: UIView?
+    private var interaction: UIContextMenuInteraction?
+    private var location = CGPoint.zero
+
+    func install(anchor: UIView) {
+        uninstall()
+        // 판을 띄운 화면, 판 위에 다시 띄운 시트는 이 화면의 뷰 밖이라 메뉴가 열리지 않음
+        var responder = anchor.next
+        while let next = responder, !(next is UIViewController) {
+            responder = next.next
+        }
+        guard let host = responder as? UIViewController else { return }
+
+        let interaction = UIContextMenuInteraction(delegate: self)
+        host.view.addInteraction(interaction)
+        self.anchor = anchor
+        self.interaction = interaction
+    }
+
+    func uninstall() {
+        if let interaction {
+            interaction.view?.removeInteraction(interaction)
+        }
+        interaction = nil
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        // 판 바깥 어두운 바탕에서는 열지 않음
+        guard let anchor, let view = interaction.view,
+              anchor.bounds.contains(view.convert(location, to: anchor)),
+              let menu else { return nil }
+
+        self.location = location
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu() }
+    }
+
+    // 판을 띄워 올리지 않고 누른 자리에 메뉴를 붙이는 보이지 않는 미리보기
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configuration: UIContextMenuConfiguration,
+        highlightPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? {
+        targetedPreview(in: interaction.view)
+    }
+
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configuration: UIContextMenuConfiguration,
+        dismissalPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? {
+        targetedPreview(in: interaction.view)
+    }
+
+    private func targetedPreview(in view: UIView?) -> UITargetedPreview? {
+        guard let view else { return nil }
+
+        let parameters = UIPreviewParameters()
+        parameters.backgroundColor = .clear
+        parameters.shadowPath = UIBezierPath()
+        return UITargetedPreview(
+            view: UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1)),
+            parameters: parameters,
+            target: UIPreviewTarget(container: view, center: location)
+        )
     }
 }
