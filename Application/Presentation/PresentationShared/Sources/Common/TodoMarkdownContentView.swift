@@ -29,17 +29,23 @@ public struct MarkdownContentView: View {
 }
 
 struct TodoMarkdownContentView: View {
+    @Environment(\.isInDetailPanel) private var isInDetailPanel
     let content: String
     let referenceItems: [Int: TodoReferenceItem]
     var isScrollEnabled = true
     var onOpenTodoID: ((String) -> Void)?
 
+    // 판 메뉴가 누른 자리의 본문 단어를 읽는 방법
+    static let panelTextReader = DetailPanelTextReader(word: MarkdownRendererTextLookup.wordReader)
+
     var body: some View {
+        // 상세 판 본문은 판 메뉴가 단어를 읽음, 판 위에 띄운 참조 Todo 시트 본문은 isInDetailPanel이 false라 제외
         MarkdownRendererView(
             markdown: content,
             references: rendererReferences,
             isScrollEnabled: isScrollEnabled,
             fontSize: AdaptiveSize.macFontSize(.body),
+            usesExternalMenu: isInDetailPanel,
             onOpenReferenceID: onOpenTodoID
         )
         .frame(maxWidth: .infinity, maxHeight: isScrollEnabled ? .infinity : nil)

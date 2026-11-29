@@ -15,6 +15,7 @@ struct MarkdownWebView: UIViewRepresentable {
     let languageCode: String
     let fontSize: CGFloat
     let isScrollEnabled: Bool
+    var usesExternalMenu = false
     var onContentHeightChange: ((CGFloat) -> Void)?
     var onOpenReferenceID: ((String) -> Void)?
     var onOpenURL: ((URL) -> Void)?
@@ -33,15 +34,25 @@ struct MarkdownWebView: UIViewRepresentable {
             )
         }
 
+        // 바깥 메뉴가 누른 자리의 단어를 쓰는 동안 웹 뷰 자체 우클릭 메뉴 생략
+        if usesExternalMenu {
+            contentController.addUserScript(WKUserScript(
+                source: "document.addEventListener('contextmenu', event => event.preventDefault());",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
+
         let configuration = WKWebViewConfiguration()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.userContentController = contentController
         configuration.websiteDataStore = .nonPersistent()
 
-        let webView = WKWebView(
+        let webView = MarkdownRendererWebView(
             frame: .zero,
             configuration: configuration
         )
+        webView.usesExternalMenu = usesExternalMenu
         webView.backgroundColor = .clear
         webView.isOpaque = false
         webView.navigationDelegate = context.coordinator

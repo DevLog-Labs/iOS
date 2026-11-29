@@ -47,8 +47,6 @@ public struct TodoDetailPanel: View {
                     Image(systemName: "sidebar.right")
                 }
                 .topBarButtonStyle()
-            } menu: {
-                menu
             }
 
             HStack(spacing: 0) {
@@ -73,64 +71,58 @@ public struct TodoDetailPanel: View {
                 }
             }
         }
+        // 위쪽 막대, 본문, 세부 정보 열 어디를 우클릭하거나 길게 눌러도 판 메뉴 표시
+        .detailPanelMenu(text: TodoMarkdownContentView.panelTextReader) { menu }
         // 세부 정보 열을 닫아 둔 동안에도 판 메뉴로 중요 표시와 완료를 바꾸도록 속성을 불러옴
         .onAppear { store.send(.info(.onAppear)) }
     }
 
-    @ViewBuilder
-    private var menu: some View {
+    // 구분선으로 나눈 묶음마다 하나의 inline 메뉴
+    private var menu: UIMenu {
+        let bundle = PresentationResources.bundle
+        var sections = [UIMenu]()
         if let onMoveToPane {
-            Button(action: onMoveToPane) {
-                Label {
-                    Text("detail_panel_move_to_pane", bundle: PresentationResources.bundle)
-                } icon: {
-                    Image(systemName: "sidebar.left")
-                }
-            }
-            Divider()
+            sections.append(UIMenu(options: .displayInline, children: [
+                UIAction(
+                    title: String(localized: "detail_panel_move_to_pane", bundle: bundle),
+                    image: UIImage(systemName: "sidebar.left")
+                ) { _ in onMoveToPane() }
+            ]))
         }
         if store.info.isEditable, let editor = store.info.editor {
-            Button {
-                store.send(.info(.editor(.binding(.set(\.isPinned, !editor.isPinned)))))
-            } label: {
-                Label {
-                    Text(editor.isPinned ? "todo_action_unpin" : "todo_action_pin", bundle: PresentationResources.bundle)
-                } icon: {
-                    Image(systemName: editor.isPinned ? "star.slash" : "star")
+            sections.append(UIMenu(options: .displayInline, children: [
+                UIAction(
+                    title: String(localized: editor.isPinned ? "todo_action_unpin" : "todo_action_pin", bundle: bundle),
+                    image: UIImage(systemName: editor.isPinned ? "star.slash" : "star")
+                ) { _ in
+                    store.send(.info(.editor(.binding(.set(\.isPinned, !editor.isPinned)))))
+                },
+                UIAction(
+                    title: String(
+                        localized: editor.isCompleted ? "todo_action_uncomplete" : "todo_action_complete",
+                        bundle: bundle
+                    ),
+                    image: UIImage(systemName: editor.isCompleted ? "arrow.uturn.backward" : "checkmark")
+                ) { _ in
+                    store.send(.info(.editor(.binding(.set(\.isCompleted, !editor.isCompleted)))))
                 }
-            }
-            Button {
-                store.send(.info(.editor(.binding(.set(\.isCompleted, !editor.isCompleted)))))
-            } label: {
-                Label {
-                    Text(
-                        editor.isCompleted ? "todo_action_uncomplete" : "todo_action_complete",
-                        bundle: PresentationResources.bundle
-                    )
-                } icon: {
-                    Image(systemName: editor.isCompleted ? "arrow.uturn.backward" : "checkmark")
-                }
-            }
-            Divider()
+            ]))
         }
         if let onDelete {
-            Button(role: .destructive, action: onDelete) {
-                Label {
-                    Text("common_delete", bundle: PresentationResources.bundle)
-                } icon: {
-                    Image(systemName: "trash")
-                }
-            }
-            Divider()
+            sections.append(UIMenu(options: .displayInline, children: [
+                UIAction(
+                    title: String(localized: "common_delete", bundle: bundle),
+                    image: UIImage(systemName: "trash"),
+                    attributes: .destructive
+                ) { _ in onDelete() }
+            ]))
         }
-        Button {
-            dismiss()
-        } label: {
-            Label {
-                Text("common_close", bundle: PresentationResources.bundle)
-            } icon: {
-                Image(systemName: "xmark")
-            }
-        }
+        sections.append(UIMenu(options: .displayInline, children: [
+            UIAction(
+                title: String(localized: "common_close", bundle: bundle),
+                image: UIImage(systemName: "xmark")
+            ) { _ in dismiss() }
+        ]))
+        return UIMenu(children: sections)
     }
 }

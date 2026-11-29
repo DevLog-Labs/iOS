@@ -15,18 +15,28 @@ struct TagCopyMenuView: UIViewRepresentable {
         TagCopyMenuCoordinator()
     }
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
+    func makeUIView(context: Context) -> TagCopyView {
+        let view = TagCopyView()
         view.backgroundColor = .clear
         view.isAccessibilityElement = false
-        context.coordinator.install(on: view)
+        view.tagText = tagText
+        // 상세 판 안에서는 판 메뉴가 누른 태그의 복사하기를 표시
+        if !context.environment.isInDetailPanel {
+            context.coordinator.install(on: view)
+        }
         context.coordinator.tagText = tagText
         return view
     }
 
-    func updateUIView(_ view: UIView, context: Context) {
+    func updateUIView(_ view: TagCopyView, context: Context) {
+        view.tagText = tagText
         context.coordinator.tagText = tagText
     }
+}
+
+// 판 메뉴가 누른 자리의 태그를 찾을 수 있도록 구분한 뷰
+final class TagCopyView: UIView {
+    var tagText = ""
 }
 
 final class TagCopyMenuCoordinator: NSObject {
