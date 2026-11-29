@@ -264,6 +264,9 @@ private struct PushNotificationListContent: View {
                     }
                 }
             }
+            // 사이드바가 있으면 칸 가운데 목록 폭으로 모으고 스크롤 영역은 칸 전체 폭 유지
+            .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
+            .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             let title = Text(String(localized: "nav_push_notifications", bundle: PresentationResources.bundle))

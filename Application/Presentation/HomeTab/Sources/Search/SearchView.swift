@@ -14,7 +14,6 @@ struct SearchView: View {
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     @Environment(\.windowControlsInset) private var windowControlsInset
-    @Environment(\.readableContentWidth) private var readableContentWidth
     @Environment(\.deviceType) private var deviceType
     @Bindable private var store: StoreOf<SearchFeature>
     // 좁은 창에서 쌓아 연 결과 상세의 편집을 Mac 편집 창과 같은 경로로 전달
@@ -53,7 +52,8 @@ struct SearchView: View {
                     SearchResults(store: store, onSelectTodo: onSelectTodo)
                 }
             }
-            .frame(maxWidth: readableContentWidth)
+            // 사이드바가 있으면 칸 가운데 목록 폭으로 모으고 스크롤 영역은 칸 전체 폭 유지
+            .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -62,7 +62,7 @@ struct SearchView: View {
                 SearchField(store: store)
                     .padding(.horizontal, isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 16)
                     .padding(.vertical, isiOSAppOnMac ? 4 * AdaptiveSize.boardScale : 8)
-                    .frame(maxWidth: readableContentWidth)
+                    .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
             }
             .background(Color.background)
         }

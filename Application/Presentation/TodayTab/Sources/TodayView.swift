@@ -17,7 +17,6 @@ public struct TodayView: View {
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     @Environment(\.usesPaneLayout) private var usesPaneLayout
     @Environment(\.windowControlsInset) private var windowControlsInset
-    @Environment(\.readableContentWidth) private var readableContentWidth
     @State private var store: StoreOf<TodayFeature>
     private let isSelected: Bool
     private let windowEvent: TodoEditorWindowEvent
@@ -92,7 +91,8 @@ public struct TodayView: View {
                         }
                     }
                     .padding(.top, 4 * AdaptiveSize.boardScale)
-                    .frame(maxWidth: readableContentWidth)
+                    // 사이드바가 있으면 칸 가운데 목록 폭으로 모으고 스크롤 영역은 칸 전체 폭 유지
+                    .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
                     .frame(maxWidth: .infinity)
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
@@ -113,7 +113,6 @@ public struct TodayView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal)
-                            .frame(maxWidth: readableContentWidth)
                             .padding(.top, windowControlsInset)
                             .padding(.bottom, 12)
                         }
