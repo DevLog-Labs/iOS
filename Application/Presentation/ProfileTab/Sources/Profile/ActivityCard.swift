@@ -93,7 +93,7 @@ struct ActivityCard: View {
                         .foregroundStyle(Color.label)
                     }
                     .buttonStyle(.plain)
-                    // 칸으로 나눈 화면은 분기 선택을 시트 대신 버튼 옆 팝오버로 표시
+                    // 칸으로 나눈 화면은 분기 선택을 시트 대신 버튼 아래 판으로 표시
                     .compositionPickerAnchor()
                     Spacer()
                     Button {
@@ -212,7 +212,7 @@ struct QuarterPickerSheet: View {
     @Bindable var store: StoreOf<ProfileFeature>
 
     var body: some View {
-        // 칸으로 나눈 iPad 화면의 팝오버도 Mac과 같은 배치, 크기만 손가락 기준
+        // 칸으로 나눈 iPad 화면의 판도 Mac과 같은 배치, 크기만 손가락 기준
         if isiOSAppOnMac || usesPaneLayout {
             desktopContent
         } else {
@@ -220,7 +220,7 @@ struct QuarterPickerSheet: View {
         }
     }
 
-    // Mac·iPad 넓은 화면 분기 선택 팝오버
+    // Mac, iPad 넓은 화면 분기 선택 판
     // 위쪽 제목·완료 줄, 바탕 없는 연도 행, 1~4분기 두 줄 격자 배치
     private var desktopContent: some View {
         VStack(spacing: 0) {
