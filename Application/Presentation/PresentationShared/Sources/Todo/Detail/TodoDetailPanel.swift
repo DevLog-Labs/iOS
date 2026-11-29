@@ -72,7 +72,7 @@ public struct TodoDetailPanel: View {
             }
         }
         // 위쪽 막대, 본문, 세부 정보 열 어디를 우클릭하거나 길게 눌러도 판 메뉴 표시
-        .detailPanelMenu { menu }
+        .detailPanelMenu(text: TodoMarkdownContentView.panelTextReader) { menu }
         // 세부 정보 열을 닫아 둔 동안에도 판 메뉴로 중요 표시와 완료를 바꾸도록 속성을 불러옴
         .onAppear { store.send(.info(.onAppear)) }
     }

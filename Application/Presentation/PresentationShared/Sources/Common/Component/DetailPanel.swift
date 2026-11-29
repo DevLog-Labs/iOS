@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Translation
 import UIComposable
 
 public extension EnvironmentValues {
@@ -129,12 +130,53 @@ public extension DetailPanelBar where Actions == EmptyView {
 
 extension View {
     // 판 어디를 우클릭하거나 길게 눌러도 판을 제자리에 둔 채 누른 자리에 메뉴 표시
-    func detailPanelMenu(_ menu: @escaping () -> UIMenu) -> some View {
-        background(
-            DetailPanelMenuAnchorView.composable { view in
-                view.menu = menu
-            }
-        )
+    // 본문 글자를 누르면 그 단어의 복사하기, 찾아보기, 번역을 판 항목 위에 표시
+    func detailPanelMenu(
+        text: DetailPanelTextReader? = nil,
+        _ menu: @escaping () -> UIMenu
+    ) -> some View {
+        modifier(DetailPanelMenuModifier(text: text, menu: menu))
+    }
+}
+
+// 판 메뉴가 누른 자리의 본문 단어를 읽는 방법
+// 누른 자리가 본문 안이면 그 자리 글자의 단어를 읽는 함수이고 본문 밖이면 nil, 읽은 단어는 글자 밖이면 nil
+struct DetailPanelTextReader {
+    let word: @MainActor (CGPoint, UIView) -> (() async -> String?)?
+}
+
+// 번역할 단어와 번역 창을 붙일 판 안의 자리
+private struct DetailPanelTranslation {
+    let text: String
+    let anchor: UnitPoint
+}
+
+private struct DetailPanelMenuModifier: ViewModifier {
+    @State private var translation: DetailPanelTranslation?
+    let text: DetailPanelTextReader?
+    let menu: () -> UIMenu
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                DetailPanelMenuAnchorView.composable { view in
+                    view.menu = menu
+                    view.text = text
+                    view.translate = { translation = $0 }
+                }
+            )
+            .translationPresentation(
+                isPresented: Binding(
+                    get: { translation != nil },
+                    set: { isPresented in
+                        if !isPresented {
+                            translation = nil
+                        }
+                    }
+                ),
+                text: translation?.text ?? "",
+                attachmentAnchor: .point(translation?.anchor ?? .center)
+            )
     }
 }
 
@@ -142,6 +184,8 @@ extension View {
 @MainActor
 private final class DetailPanelMenuAnchorView: UIView, UICoordinatedComposable {
     var menu: () -> UIMenu = { UIMenu() }
+    var text: DetailPanelTextReader?
+    var translate: (DetailPanelTranslation) -> Void = { _ in }
     private weak var coordinator: DetailPanelMenuCoordinator?
 
     override func didMoveToWindow() {
@@ -163,6 +207,8 @@ private final class DetailPanelMenuAnchorView: UIView, UICoordinatedComposable {
 
     func update(coordinator: DetailPanelMenuCoordinator) {
         coordinator.menu = menu
+        coordinator.text = text
+        coordinator.translate = translate
     }
 
     func disconnect(coordinator: DetailPanelMenuCoordinator) {
@@ -173,7 +219,10 @@ private final class DetailPanelMenuAnchorView: UIView, UICoordinatedComposable {
 
 private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteractionDelegate {
     var menu: (() -> UIMenu)?
+    var text: DetailPanelTextReader?
+    var translate: ((DetailPanelTranslation) -> Void)?
     private weak var anchor: UIView?
+    private weak var host: UIViewController?
     private var interaction: UIContextMenuInteraction?
     private var location = CGPoint.zero
 
@@ -189,6 +238,7 @@ private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteracti
         let interaction = UIContextMenuInteraction(delegate: self)
         host.view.addInteraction(interaction)
         self.anchor = anchor
+        self.host = host
         self.interaction = interaction
     }
 
@@ -209,7 +259,20 @@ private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteracti
               let menu else { return nil }
 
         self.location = location
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu() }
+        guard let readWord = text?.word(location, view) else {
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu() }
+        }
+
+        // 본문 안을 누르면 단어를 읽은 뒤 판 항목 위에 단어 기능 묶음을 채움, 글자 밖이면 빈 묶음
+        let words = UIDeferredMenuElement.uncached { [weak self] completion in
+            Task { @MainActor in
+                let word = await readWord()
+                completion(word.flatMap { self?.textMenu(for: $0, at: location, in: view) }.map { [$0] } ?? [])
+            }
+        }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            UIMenu(children: [words] + menu().children)
+        }
     }
 
     // 판을 띄워 올리지 않고 누른 자리에 메뉴를 붙이는 보이지 않는 미리보기
@@ -240,5 +303,45 @@ private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteracti
             parameters: parameters,
             target: UIPreviewTarget(container: view, center: location)
         )
+    }
+
+    // 웹 뷰가 글자를 길게 누를 때 띄우던 기능 중 한 단어에 쓰는 묶음
+    private func textMenu(for word: String, at location: CGPoint, in view: UIView) -> UIMenu {
+        let bundle = PresentationResources.bundle
+
+        return UIMenu(options: .displayInline, children: [
+            UIAction(
+                title: String(localized: "detail_panel_text_copy", bundle: bundle),
+                image: UIImage(systemName: "doc.on.doc")
+            ) { _ in
+                UIPasteboard.general.string = word
+            },
+            UIAction(
+                title: String(localized: "detail_panel_text_look_up", bundle: bundle),
+                image: UIImage(systemName: "character.book.closed")
+            ) { [weak self] _ in
+                self?.present(UIReferenceLibraryViewController(term: word), at: location, in: view)
+            },
+            UIAction(
+                title: String(localized: "detail_panel_text_translate", bundle: bundle),
+                image: UIImage(systemName: "translate")
+            ) { [weak self] _ in
+                guard let self, let anchor, !anchor.bounds.isEmpty else { return }
+
+                let point = view.convert(location, to: anchor)
+                translate?(DetailPanelTranslation(
+                    text: word,
+                    anchor: UnitPoint(x: point.x / anchor.bounds.width, y: point.y / anchor.bounds.height)
+                ))
+            }
+        ])
+    }
+
+    // 누른 자리를 가리키는 팝오버로 시스템 화면 표시
+    private func present(_ controller: UIViewController, at location: CGPoint, in view: UIView) {
+        controller.modalPresentationStyle = .popover
+        controller.popoverPresentationController?.sourceView = view
+        controller.popoverPresentationController?.sourceRect = CGRect(origin: location, size: .zero)
+        host?.present(controller, animated: true)
     }
 }
