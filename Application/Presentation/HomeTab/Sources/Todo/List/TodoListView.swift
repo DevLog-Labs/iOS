@@ -109,7 +109,6 @@ private struct TodoListContent: View {
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     @Environment(\.usesPaneLayout) private var usesPaneLayout
     @Environment(\.windowControlsInset) private var windowControlsInset
-    @Environment(\.readableContentWidth) private var readableContentWidth
     @Environment(\.deviceType) private var deviceType
     let store: StoreOf<TodoListFeature>
     let onSelectTodo: (String) -> Void
@@ -233,7 +232,8 @@ private struct TodoListContent: View {
                         .clipShape(.rect)
                         // Mac은 둥근 선택·마우스 표시가 칸 가장자리에 붙지 않도록 좌우 여백 표시
                         .padding(.horizontal, isiOSAppOnMac ? 16 : 0)
-                        .frame(maxWidth: readableContentWidth)
+                        // 사이드바가 있으면 칸 가운데 목록 폭으로 모으고 스크롤 영역은 칸 전체 폭 유지
+                        .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
                         .frame(maxWidth: .infinity)
                     }
                 }
@@ -299,8 +299,8 @@ private func presentDeleteTodoToast(_ todoId: String, store: StoreOf<TodoListFea
 
 private struct TodoListTopBar: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     @Environment(\.windowControlsInset) private var windowControlsInset
-    @Environment(\.readableContentWidth) private var readableContentWidth
     @Environment(\.showsPaneTitleBar) private var showsPaneTitleBar
     @Environment(\.deviceType) private var deviceType
     @Namespace private var searchTransition
@@ -351,8 +351,7 @@ private struct TodoListTopBar: View {
                         TodoListFilterHeader(store: store)
                     }
                 }
-                .frame(maxWidth: readableContentWidth)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
                 .padding(.top, showsPaneTitleBar ? 12 : windowControlsInset)
                 .padding(.bottom, 12)
             }

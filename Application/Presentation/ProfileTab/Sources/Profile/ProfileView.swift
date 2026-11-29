@@ -13,7 +13,6 @@ import PresentationShared
 public struct ProfileView: View {
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
     @Environment(\.windowControlsInset) private var windowControlsInset
-    @Environment(\.readableContentWidth) private var readableContentWidth
     @Environment(\.usesPaneLayout) private var usesPaneLayout
     @Environment(\.deviceType) private var deviceType
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
@@ -50,7 +49,8 @@ public struct ProfileView: View {
                         }
                     }
                     .padding(.bottom, 24)
-                    .frame(maxWidth: readableContentWidth)
+                    // 사이드바가 있으면 칸 가운데 목록 폭으로 모으고 스크롤 영역은 칸 전체 폭 유지
+                    .frame(maxWidth: usesDesktopLayout ? 600 * AdaptiveSize.boardScale : .infinity)
                     .frame(maxWidth: .infinity)
                 }
                 .safeAreaInset(edge: .top, spacing: 0) { titleBar }
@@ -190,7 +190,6 @@ public struct ProfileView: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 8)
-            .frame(maxWidth: readableContentWidth)
             .padding(.top, windowControlsInset)
             .padding(.bottom, 8)
             .background(Color.background)
