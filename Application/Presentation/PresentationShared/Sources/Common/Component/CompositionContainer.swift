@@ -97,7 +97,7 @@ public extension View {
 
     // 고르는 화면
     // 좁은 창은 시트로 띄우고, 칸으로 나눈 화면은 compositionPickerAnchor를 붙인 버튼 아래에 직접 그린 판으로 띄움
-    // maxHeight가 없으면 판을 내용 높이에 맞춤
+    // maxHeight가 없으면 판을 내용 높이에 맞추고, 창이 낮으면 남은 높이까지 줄임
     func compositionPicker<Content: View>(
         isPresented: Binding<Bool>,
         isActive: Bool = true,
@@ -482,7 +482,6 @@ private struct CompositionPickerPanel<Content: View>: View {
                             .frame(height: min(maxHeight, available))
                     } else {
                         content
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(width: width)
@@ -493,6 +492,8 @@ private struct CompositionPickerPanel<Content: View>: View {
                         .strokeBorder(Color.separator)
                 }
                 .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.5 : 0.12), radius: 30, y: 24)
+                // 내용 높이에 맞춘 판도 창 아래 여백 안까지만 높이를 내줌
+                .frame(maxHeight: available, alignment: .top)
                 .offset(x: leading, y: top)
             }
         }

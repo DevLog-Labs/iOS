@@ -223,32 +223,7 @@ struct QuarterPickerSheet: View {
     // Mac, iPad 넓은 화면 분기 선택 판
     // 위쪽 제목·완료 줄, 바탕 없는 연도 행, 1~4분기 두 줄 격자 배치
     private var desktopContent: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Text(String(localized: "profile_select_quarter", bundle: PresentationResources.bundle))
-                    .font(.system(size: isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 17, weight: .bold))
-                HStack {
-                    Spacer()
-                    Button {
-                        store.send(.setQuarterPickerPresented(false))
-                    } label: {
-                        Text(String(localized: "common_done", bundle: PresentationResources.bundle))
-                            .font(.adaptive(isiOSAppOnMac ? .body : .callout).bold())
-                            .foregroundStyle(Color.label)
-                            .padding(.horizontal, 4 * AdaptiveSize.boardScale)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10 * AdaptiveSize.boardScale)
-            .frame(height: isiOSAppOnMac ? 44 * AdaptiveSize.boardScale : 52)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(Color.separator)
-                    .frame(height: 1)
-            }
-
+        let content = VStack(spacing: 0) {
             // 연도 값이 행 오른쪽 끝에 있어 메뉴 오른쪽 끝을 행 오른쪽 끝에 맞춤
             DropdownMenu(
                 alignment: .trailing,
@@ -288,6 +263,41 @@ struct QuarterPickerSheet: View {
             .padding(.horizontal, isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 16)
             .padding(.top, isiOSAppOnMac ? 8 * AdaptiveSize.boardScale : 12)
             .padding(.bottom, isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 16)
+        }
+
+        return VStack(spacing: 0) {
+            ZStack {
+                Text(String(localized: "profile_select_quarter", bundle: PresentationResources.bundle))
+                    .font(.system(size: isiOSAppOnMac ? 14 * AdaptiveSize.boardScale : 17, weight: .bold))
+                HStack {
+                    Spacer()
+                    Button {
+                        store.send(.setQuarterPickerPresented(false))
+                    } label: {
+                        Text(String(localized: "common_done", bundle: PresentationResources.bundle))
+                            .font(.adaptive(isiOSAppOnMac ? .body : .callout).bold())
+                            .foregroundStyle(Color.label)
+                            .padding(.horizontal, 4 * AdaptiveSize.boardScale)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10 * AdaptiveSize.boardScale)
+            .frame(height: isiOSAppOnMac ? 44 * AdaptiveSize.boardScale : 52)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color.separator)
+                    .frame(height: 1)
+            }
+
+            // 창이 낮아 판이 줄면 제목 줄 아래 내용만 스크롤
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView {
+                    content
+                }
+            }
         }
     }
 
