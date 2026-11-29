@@ -60,12 +60,23 @@ struct HomeFeature {
         }
 
         // 넓은 창 홈의 진행 중인 개발 순서
-        // 최근 기록 순이고 기록이 없는 목표는 불러온 순서대로 뒤에 표시
+        // 최근 기록 순이고 기록이 없는 목표는 뒤에 표시
         var developmentGoalItemsByRecentRecord: [DevelopmentGoalItem] {
             developmentGoalItems.sorted { lhs, rhs in
-                guard let lhs = lhs.recentRecord?.confirmedAt else { return false }
-                guard let rhs = rhs.recentRecord?.confirmedAt else { return true }
-                return rhs < lhs
+                switch (lhs.recentRecord?.confirmedAt, rhs.recentRecord?.confirmedAt) {
+                case let (left?, right?) where left != right:
+                    return right < left
+                case (.some, .none):
+                    return true
+                case (.none, .some):
+                    return false
+                default:
+                    // 기록 시각이 같거나 둘 다 기록이 없으면 불러온 목록과 같은 생성 순, 같은 시각이면 id 순
+                    if lhs.goal.createdAt == rhs.goal.createdAt {
+                        return lhs.id < rhs.id
+                    }
+                    return lhs.goal.createdAt < rhs.goal.createdAt
+                }
             }
         }
 
