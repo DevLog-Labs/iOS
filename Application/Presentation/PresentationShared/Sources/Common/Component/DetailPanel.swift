@@ -136,7 +136,7 @@ extension DetailPanelBar where Actions == EmptyView {
 
 extension View {
     // 판 어디를 우클릭하거나 길게 눌러도 판을 제자리에 둔 채 누른 자리에 메뉴 표시
-    // 본문 글자를 누르면 그 단어의 복사하기, 찾아보기, 번역을 판 항목 위에 표시
+    // 본문 글자를 누르면 그 단어의 복사하기, 찾아보기, 번역을, 태그를 누르면 그 태그의 복사하기를 판 항목 위에 표시
     func detailPanelMenu(
         text: DetailPanelTextReader? = nil,
         _ menu: @escaping () -> UIMenu
@@ -265,6 +265,23 @@ private final class DetailPanelMenuCoordinator: NSObject, UIContextMenuInteracti
               let menu else { return nil }
 
         self.location = location
+        // 태그를 누르면 그 태그의 복사하기를 판 항목 위에 표시
+        var hit = view.hitTest(location, with: nil)
+        while let next = hit, !(next is TagCopyView) {
+            hit = next.superview
+        }
+        if let tag = (hit as? TagCopyView)?.tagText {
+            let copy = UIAction(
+                title: String(localized: "detail_panel_text_copy", bundle: PresentationResources.bundle),
+                image: UIImage(systemName: "doc.on.doc")
+            ) { _ in
+                UIPasteboard.general.string = tag
+            }
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+                UIMenu(children: [UIMenu(options: .displayInline, children: [copy])] + menu().children)
+            }
+        }
+
         guard let readWord = text?.word(location, view) else {
             return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu() }
         }
