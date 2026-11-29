@@ -12,7 +12,6 @@ import PresentationShared
 public struct RecordDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.deviceType) private var deviceType
-    @Environment(\.isInDetailPanel) private var isInDetailPanel
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
     @Environment(\.readableContentWidth) private var readableContentWidth
     @Environment(\.usesDesktopLayout) private var usesDesktopLayout
@@ -92,22 +91,18 @@ public struct RecordDetailView: View {
         }
     }
 
-    @ViewBuilder
+    // Duo는 뒤로 버튼을 오른쪽 세로 막대에 표시
+    // 상세 판 안에서는 "개발 목표 / 기록" 경로의 판 막대로 표시
     private var topBar: some View {
-        if isInDetailPanel {
-            // 상세 판 위쪽 막대에 "개발 목표 / 기록" 경로 표시
-            DetailPanelBar(location: Text(store.goalTitle), title: Text(panelTitle))
-        } else {
-            // Duo는 뒤로 버튼을 오른쪽 세로 막대에 표시
-            RecordTopBar(RecordPresentation.text("development_record_detail_title")) {
-                if deviceType != .duo {
-                    NavigationBackButton(action: { dismiss() })
-                        .disabled(store.isRestoring)
-                }
-            } trailing: {
-                EmptyView()
+        RecordTopBar(RecordPresentation.text("development_record_detail_title")) {
+            if deviceType != .duo {
+                NavigationBackButton(action: { dismiss() })
+                    .disabled(store.isRestoring)
             }
+        } trailing: {
+            EmptyView()
         }
+        .detailPanel(location: Text(store.goalTitle), title: Text(panelTitle))
     }
 
     // 상세 판 경로에 표시하는 기록 제목, 작성 중인 기록은 작성 중인 제목

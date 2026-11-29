@@ -12,7 +12,6 @@ import PresentationShared
 struct RecordVersionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.deviceType) private var deviceType
-    @Environment(\.isInDetailPanel) private var isInDetailPanel
     @Environment(\.isiOSAppOnMac) private var isiOSAppOnMac
     @Environment(\.readableContentWidth) private var readableContentWidth
 
@@ -50,25 +49,21 @@ struct RecordVersionDetailView: View {
         }
     }
 
-    @ViewBuilder
+    // Duo는 뒤로 버튼을 오른쪽 세로 막대에 표시
+    // 상세 판 안에서는 "버전 이력 / 버전" 경로의 판 막대로 표시
     private var topBar: some View {
-        if isInDetailPanel {
-            // 상세 판 위쪽 막대에 "버전 이력 / 버전" 경로 표시
-            DetailPanelBar(
-                location: Text(RecordPresentation.text("development_record_history_title")),
-                title: Text(RecordPresentation.versionLabel(version.number))
-            )
-        } else {
-            // Duo는 뒤로 버튼을 오른쪽 세로 막대에 표시
-            RecordTopBar(RecordPresentation.text("development_record_previous_version_title")) {
-                if deviceType != .duo {
-                    NavigationBackButton(action: { dismiss() })
-                        .disabled(store.isRestoring)
-                }
-            } trailing: {
-                EmptyView()
+        RecordTopBar(RecordPresentation.text("development_record_previous_version_title")) {
+            if deviceType != .duo {
+                NavigationBackButton(action: { dismiss() })
+                    .disabled(store.isRestoring)
             }
+        } trailing: {
+            EmptyView()
         }
+        .detailPanel(
+            location: Text(RecordPresentation.text("development_record_history_title")),
+            title: Text(RecordPresentation.versionLabel(version.number))
+        )
     }
 
     // "이전 버전" 표시와 큰 제목, 버전·종류 배지, 날짜

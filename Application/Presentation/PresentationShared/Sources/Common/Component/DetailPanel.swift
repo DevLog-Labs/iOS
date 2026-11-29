@@ -9,7 +9,14 @@ import SwiftUI
 import Translation
 import UIComposable
 
-public extension EnvironmentValues {
+public extension View {
+    // 상세 판 안에서는 이 위쪽 막대 대신 "위치 / 항목" 경로와 닫기 버튼의 판 막대 표시
+    func detailPanel(location: Text, title: Text) -> some View {
+        modifier(DetailPanelModifier(location: location, title: title))
+    }
+}
+
+extension EnvironmentValues {
     // 사이드바까지 창 전체를 덮는 상세 판 안의 화면인지 여부
     var isInDetailPanel: Bool {
         get { self[IsInDetailPanelKey.self] }
@@ -21,24 +28,9 @@ public extension EnvironmentValues {
     }
 }
 
-public extension View {
-    // 사이드바가 있는 창에서 항목을 열면 사이드바까지 창 전체를 덮는 상세 판
-    // 위치와 크기는 고정하고 위쪽 막대는 내용이 DetailPanelBar로 그림
-    func detailPanel<Item: Identifiable, Content: View>(
-        item: Binding<Item?>,
-        @ViewBuilder content: @escaping (Item) -> Content
-    ) -> some View {
-        modifier(
-            ProminentPresentation(item: item) { item, isShown, dismiss in
-                DetailPanelFrame(isShown: isShown, dismiss: dismiss) {
-                    content(item)
-                }
-            }
-        )
-    }
-}
-
-private struct DetailPanelFrame<Content: View>: View {
+// 사이드바가 있는 창에서 항목을 열면 사이드바까지 창 전체를 덮는 상세 판
+// 위치와 크기는 고정하고 위쪽 막대는 내용이 detailPanel이나 DetailPanelBar로 그림
+struct DetailPanelFrame<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     let isShown: Bool
     let dismiss: () -> Void
@@ -82,14 +74,28 @@ private struct DetailPanelFrame<Content: View>: View {
     }
 }
 
+private struct DetailPanelModifier: ViewModifier {
+    @Environment(\.isInDetailPanel) private var isInDetailPanel
+    let location: Text
+    let title: Text
+
+    func body(content: Content) -> some View {
+        if isInDetailPanel {
+            DetailPanelBar(location: location, title: title)
+        } else {
+            content
+        }
+    }
+}
+
 // 상세 판 위쪽 막대, "위치 / 항목" 경로와 버튼, 닫기 버튼 표시
-public struct DetailPanelBar<Actions: View>: View {
+struct DetailPanelBar<Actions: View>: View {
     @Environment(\.dismiss) private var dismiss
     private let location: Text
     private let title: Text
     private let actions: Actions
 
-    public init(
+    init(
         location: Text,
         title: Text,
         @ViewBuilder actions: () -> Actions
@@ -99,7 +105,7 @@ public struct DetailPanelBar<Actions: View>: View {
         self.actions = actions()
     }
 
-    public var body: some View {
+    var body: some View {
         PaneTitleBar {
             HStack(spacing: 8) {
                 location
@@ -122,7 +128,7 @@ public struct DetailPanelBar<Actions: View>: View {
     }
 }
 
-public extension DetailPanelBar where Actions == EmptyView {
+extension DetailPanelBar where Actions == EmptyView {
     init(location: Text, title: Text) {
         self.init(location: location, title: title, actions: { EmptyView() })
     }

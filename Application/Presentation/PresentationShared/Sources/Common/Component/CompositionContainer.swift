@@ -155,7 +155,13 @@ private struct CompositionDetailModifier<Item: Identifiable, Detail: View, Panel
             .hiddenInPane { !layout.usesDesktopLayout || layout.inPane }
 
         narrowContent(content, item: narrowItem)
-            .detailPanel(item: panelItem, content: panel)
+            .modifier(
+                ProminentPresentation(item: panelItem) { item, isShown, dismiss in
+                    DetailPanelFrame(isShown: isShown, dismiss: dismiss) {
+                        panel(item)
+                    }
+                }
+            )
             // 가려진 탭에서도 상세 칸을 그대로 두도록 isActive와 상관없이 올림
             .transformPreference(PaneDetailContentPreferenceKey.self) { value in
                 guard inPane, value == nil, item.wrappedValue != nil || emptyPane else { return }
