@@ -59,6 +59,16 @@ struct HomeFeature {
             loading.visibleTargets.contains(LoadingTarget.developmentGoals.target)
         }
 
+        // 넓은 창 홈의 진행 중인 개발 순서
+        // 최근 기록 순이고 기록이 없는 목표는 불러온 순서대로 뒤에 표시
+        var developmentGoalItemsByRecentRecord: [DevelopmentGoalItem] {
+            developmentGoalItems.sorted { lhs, rhs in
+                guard let lhs = lhs.recentRecord?.confirmedAt else { return false }
+                guard let rhs = rhs.recentRecord?.confirmedAt else { return true }
+                return rhs < lhs
+            }
+        }
+
         // 사이드바에서 고른 채로 표시할 위치
         var sideBarLocation: SideBarLocation {
             if let goalDetail {

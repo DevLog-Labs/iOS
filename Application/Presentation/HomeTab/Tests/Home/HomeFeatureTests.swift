@@ -52,6 +52,25 @@ struct HomeFeatureTests {
         #expect(adapter.developmentGoalItems.first?.recentRecord == version)
     }
 
+    @Test("HomeFeature 넓은 창 목표 순서는 최근 기록 순이고 기록이 없는 목표는 뒤에 둔다")
+    func HomeFeature_넓은_창_목표_순서는_최근_기록_순이고_기록이_없는_목표는_뒤에_둔다() throws {
+        var state = HomeFeature.State()
+        state.developmentGoalItems = [
+            DevelopmentGoalItem(goal: try makeDevelopmentGoal(id: "empty-first", createdAt: 1), recentRecord: nil),
+            DevelopmentGoalItem(
+                goal: try makeDevelopmentGoal(id: "old", createdAt: 2),
+                recentRecord: try makeDevelopmentRecordVersion(id: "old", recordID: "old", title: "old", confirmedAt: 10)
+            ),
+            DevelopmentGoalItem(goal: try makeDevelopmentGoal(id: "empty-second", createdAt: 3), recentRecord: nil),
+            DevelopmentGoalItem(
+                goal: try makeDevelopmentGoal(id: "recent", createdAt: 4),
+                recentRecord: try makeDevelopmentRecordVersion(id: "recent", recordID: "recent", title: "recent", confirmedAt: 20)
+            )
+        ]
+
+        #expect(state.developmentGoalItemsByRecentRecord.map(\.id) == ["recent", "old", "empty-first", "empty-second"])
+    }
+
     @Test("HomeFeature fetchData는 연결 Todo 완료 수로 목표 진행률을 계산한다")
     func HomeFeature_fetchData는_연결_Todo_완료_수로_목표_진행률을_계산한다() async throws {
         let goal = try makeDevelopmentGoal(id: "goal", createdAt: 1)
