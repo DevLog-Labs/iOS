@@ -19,12 +19,14 @@ public struct MarkdownRendererView: View {
     private let isScrollEnabled: Bool
     private let references: [Int: MarkdownRendererReference]
     private let onOpenReferenceID: ((String) -> Void)?
+    private let usesExternalMenu: Bool
 
     public init(
         markdown: String,
         references: [Int: MarkdownRendererReference] = [:],
         isScrollEnabled: Bool = true,
         fontSize: CGFloat? = nil,
+        usesExternalMenu: Bool = false,
         onOpenReferenceID: ((String) -> Void)? = nil
     ) {
         // 글자 크기를 받지 않으면 기본 본문 크기
@@ -34,6 +36,7 @@ public struct MarkdownRendererView: View {
         self.markdown = markdown
         self.isScrollEnabled = isScrollEnabled
         self.references = references
+        self.usesExternalMenu = usesExternalMenu
         self.onOpenReferenceID = onOpenReferenceID
     }
 
@@ -45,6 +48,7 @@ public struct MarkdownRendererView: View {
             languageCode: locale.language.languageCode?.identifier ?? "und",
             fontSize: fontSize,
             isScrollEnabled: isScrollEnabled,
+            usesExternalMenu: usesExternalMenu,
             onContentHeightChange: { height in
                 guard contentHeight != height else { return }
                 contentHeight = height
